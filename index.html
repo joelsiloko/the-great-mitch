@@ -48,9 +48,9 @@ small{margin-top:20px;display:flex;justify-content:center;gap:7px;align-items:ce
 small svg{width:17px;flex:none}
 
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.back{border:none;background:none;margin-top:10px}
+.note{font-size:.9rem;line-height:1.45;margin:16px 0 0}.back{border:none;background:none;margin-top:10px}
 .tick{width:60px;height:60px;font-size:2rem;margin-bottom:26px}
-#error{color:#a21d3d;margin:12px 0 0}
+.error{color:#a21d3d;margin:12px 0 0}
 
 @media(max-width:800px){main{display:block}
 aside{padding:20px 6vw 24px}
@@ -89,65 +89,135 @@ input,button{height:51px}
 <path fill="#ffdc55" d="M59 66L66 83L84 86L70 98L73 116L57 107L41 115L45 97L32 84L51 82ZM384 200L391 215L407 218L395 229L397 245L383 237L368 244L371 228L360 216L377 214Z"/>
 </svg></div></aside>
 <section><article>
-<nav aria-label="Progress"><div><b>1</b>Your details</div><i></i><div><b>2</b>Amount</div><i></i><div><b>3</b>Done</div></nav>
-<form id="details"><h2>Your details</h2><p>Let’s start with a little about you.</p>
-<label for="first">First name</label><input id="first" name="first" autocomplete="given-name" placeholder="Enter your first name" maxlength="70" required>
-<label for="last">Last name</label><input id="last" name="last" autocomplete="family-name" placeholder="Enter your last name" maxlength="70" required>
-<label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
-<button class="primary">Continue</button></form>
-<form id="amountPage" hidden><h2>Your pledge</h2><p>How much would you like to give?</p>
-<div class="grid"><button type="button" value="1000">₦1,000</button><button type="button" value="5000">₦5,000</button><button type="button" value="10000">₦10,000</button><button type="button" value="25000">₦25,000</button></div>
-<label for="amount">Amount in naira (₦)</label><input type="number" min="1" max="999999999" required id="amount" placeholder="Enter an amount" inputmode="numeric">
-<small>We save your details and email them to the organizer via FormSubmit.</small>
-<div id="error" role="alert"></div>
-<button class="primary" id="submitBtn">Submit pledge</button><button type="button" class="back">Back to details</button></form>
+<nav aria-label="Progress"><div><b>1</b>Amount</div><i></i><div><b>2</b>Your details</div><i></i><div><b>3</b>Done</div></nav>
+<form id="pledge">
+  <h2>Your pledge</h2>
+  <p>How much would you like to give?</p>
+  <div class="grid">
+    <button type="button" value="1000">$1,000</button>
+    <button type="button" value="5000">$5,000</button>
+    <button type="button" value="10000">$10,000</button>
+    <button type="button" value="20000">$20,000</button>
+  </div>
+  <label for="amount">Amount in US dollars ($)</label>
+  <input id="amount" type="number" min="0.01" step="0.01" max="999999999.99" inputmode="decimal" placeholder="Enter a custom amount" required>
+  <p class="note">Next sends your pledge amount to the organizer. You’ll add your name and email on the next page.</p>
+  <div class="error" role="alert"></div>
+  <button class="primary">Next</button>
+</form>
+<form id="details" hidden>
+  <h2>Your details</h2>
+  <p id="summary"></p>
+  <label for="first">First name</label>
+  <input id="first" name="first" autocomplete="given-name" placeholder="Enter your first name" maxlength="70" required>
+  <label for="last">Last name</label>
+  <input id="last" name="last" autocomplete="family-name" placeholder="Enter your last name" maxlength="70" required>
+  <label for="email">Email address</label>
+  <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+  <p class="note">This pledge isn’t anonymous. We’ll save your details and email them to the organizer so they can thank you.</p>
+  <div class="error" role="alert"></div>
+  <button class="primary">Submit pledge</button>
+  <button type="button" class="back">Back to amount</button>
+</form>
 <div id="thanks" hidden><div class="tick">✓</div><h2>Thank you!</h2><p id="receipt"></p><button class="primary">Make another pledge</button></div>
 <small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 10V17M12 6V8"/></svg>Test pledge only. No payment will be taken.</small>
 </article></section></main>
 <script>
-const q=s=>document.querySelector(s),details=q('#details'),amount=q('#amount'),page=q('#amountPage'),send=q('#submitBtn')
-let donor,id=crypto.randomUUID(),done=false
-const pages=location.hostname==='joelsiloko.github.io'
-const api=pages?'https://the-great-mitch.makeitsell-8033.chatgpt.site/pledge':'/pledge'
-const route=path=>pages?location.pathname+(path==='/'?'':'#'+path):path
-function show(){
- let n=done?2:(pages?location.hash.slice(1):location.pathname)==='/amount'&&donor?1:0
- const path=['/','/amount','/thanks'][n]
- if(location.pathname+location.hash!==route(path))history.replaceState(null,'',route(path))
- ;[details,page,q('#thanks')].forEach((el,i)=>el.hidden=i!==n)
- document.querySelectorAll('nav div').forEach((el,i)=>{el.classList.toggle('active',i<=n);el.firstChild.textContent=i<n?'✓':i+1})
- document.title=['Your details','Your pledge','Thank you'][n]+' | The Great Mitch'
- if(n||donor)q('article').scrollIntoView({block:'nearest'})
+const q = selector => document.querySelector(selector)
+const pledge = q('#pledge'), details = q('#details'), amount = q('#amount')
+const pages = location.hostname === 'joelsiloko.github.io'
+const api = pages ? 'https://the-great-mitch.makeitsell-8033.chatgpt.site/pledge' : '/pledge'
+const route = path => pages ? location.pathname + (path==='/' ? '' : '#'+path) : path
+let intent, complete = false, busy = false
+
+function show() {
+  const path = pages ? location.hash.slice(1) : location.pathname
+  const step = complete ? 2 : path==='/details' && intent?.saved ? 1 : 0
+  const url = route(['/','/details','/thanks'][step])
+  if (location.pathname+location.hash !== url) history.replaceState(null,'',url)
+  const screens = [pledge,details,q('#thanks')]
+  screens.forEach((el,i)=> el.hidden = i!==step)
+  document.querySelectorAll('nav div').forEach((el,i)=>{
+    el.classList.toggle('active',i<=step)
+    el.firstChild.textContent = i<step ? '✓' : i+1
+  })
+  document.title = ['Your pledge','Your details','Thank you'][step]+' | The Great Mitch'
+  if (intent) q('article').scrollIntoView({block:'start'})
 }
-function go(path){history.pushState(null,'',route(path));show()}
-onpopstate=show
-details.onsubmit=e=>{
- e.preventDefault()
- for(const el of details.querySelectorAll('input')){
- el.value=el.value.trim()
- el.setCustomValidity(!el.value||/[<>]/.test(el.value)||el.type==='email'&&!/@.+\..+/.test(el.value)?'Please check this field.':'')
- el.oninput=()=>el.setCustomValidity('')
- if(!el.reportValidity())return
- }
- donor=Object.fromEntries(new FormData(details));go('/amount')
+function go(path) {
+  history.pushState(null,'',route(path))
+  show()
 }
-const choices=[...document.querySelectorAll('.grid button')]
-amount.oninput=()=>choices.forEach(b=>b.classList.toggle('selected',amount.value===b.value))
-choices.forEach(b=>b.onclick=()=>{amount.value=b.value;amount.oninput()})
-q('.back').onclick=()=>go('/')
-q('#thanks button').onclick=()=>location.replace(pages?'./':'/')
-page.onsubmit=async e=>{
- e.preventDefault()
- if(send.disabled||done)return
- const data={...donor,amount:Number(amount.value),id}
- send.disabled=true;send.textContent='Saving…';q('#error').textContent=''
- try{
- const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
- if(!r.ok||!(await r.json()).saved)throw Error()
- done=true;q('#receipt').textContent=data.first+', your test pledge of ₦'+data.amount.toLocaleString('en-NG')+' to The Great Mitch has been recorded.'
- go('/thanks')
- }catch{q('#error').textContent='We couldn’t confirm your pledge. Please try again.'}
- finally{send.disabled=false;send.textContent='Submit pledge'}
+onpopstate = show
+
+const choices = [...document.querySelectorAll('.grid button')]
+amount.oninput = () => choices.forEach(button=>{
+  const selected = Number(amount.value)===Number(button.value)
+  button.classList.toggle('selected',selected)
+  button.setAttribute('aria-pressed',String(selected))
+})
+choices.forEach(button=>button.onclick=()=>{
+  amount.value = button.value
+  amount.oninput()
+})
+q('.back').onclick = ()=>go('/')
+q('#thanks button').onclick = ()=>location.replace(pages?'./':'/')
+
+async function save(form, payload) {
+  const error = form.querySelector('.error')
+  const button = form.querySelector('.primary')
+  const label = button.textContent
+  error.textContent = ''
+  busy = true
+  button.textContent = 'Saving…'
+  document.querySelectorAll('input,button').forEach(el=>el.disabled=true)
+  try {
+    const response = await fetch(api,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)
+    })
+    if (!response.ok || !(await response.json()).saved) throw Error()
+    return true
+  } catch {
+    error.textContent = 'We couldn’t confirm this step. Check your connection and try again.'
+    return false
+  } finally {
+    document.querySelectorAll('input,button').forEach(el=>el.disabled=false)
+    button.textContent = label
+    busy = false
+  }
+}
+
+// Step 1 sends only the amount and a random ID. Retries reuse that ID.
+pledge.onsubmit = async event => {
+  event.preventDefault()
+  if (busy || complete) return
+  const cents = Math.round(Number(amount.value)*100)
+  if (intent?.cents!==cents) intent = {id:crypto.randomUUID(),cents}
+  if (!intent.saved && !await save(pledge,{stage:'amount',id:intent.id,cents})) return
+  intent.saved = true
+  intent.label = (cents/100).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:cents%100?2:0})
+  q('#summary').textContent = 'Your test pledge is '+intent.label+' USD.'
+  go('/details')
+}
+
+// Step 2 attaches contact details to the amount already stored on the server.
+details.onsubmit = async event => {
+  event.preventDefault()
+  if (busy || complete || !intent?.saved) return
+  for (const el of details.querySelectorAll('input')) {
+    el.value = el.value.trim()
+    const invalid = !el.value || /[<>]/.test(el.value) ||
+      (el.type==='email' && !/^[-a-zA-Z0-9_+.]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(el.value))
+    el.setCustomValidity(invalid?'Please check this field.':'')
+    el.oninput = ()=>el.setCustomValidity('')
+    if (!el.reportValidity()) return
+  }
+  const donor = Object.fromEntries(new FormData(details))
+  if (!await save(details,{stage:'details',id:intent.id,...donor})) return
+  complete = true
+  q('#receipt').textContent = donor.first+', your test pledge of '+intent.label+' to The Great Mitch has been recorded.'
+  go('/thanks')
 }
 show()
 </script></body></html>
