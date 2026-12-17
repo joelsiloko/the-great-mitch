@@ -1,0 +1,10 @@
+.env*
+.dev.vars*
+.wrangler/
+node_modules/
+.clasp*.json
+.clasprc*
+wrangler.jsonc
+*.sqlite*
+*.csv
+*.log

@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "name": "the-great-mitch",
+  "type": "module",
+  "scripts": {
+    "test": "node test/worker.mjs && node test/backend.mjs",
+    "dev": "node test/dev.mjs"
+  }
+}

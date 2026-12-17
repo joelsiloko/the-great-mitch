@@ -1,0 +1,13 @@
+{
+  "name": "the-great-mitch-api",
+  "main": "index.js",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mitch-pledges",
+      "database_id": "REPLACE_WITH_YOUR_D1_ID"
+    }
+  ]
+}
