@@ -2,7 +2,7 @@
 
 [Public form](https://joelsiloko.github.io/the-great-mitch/) · [Pages deployments](https://github.com/joelsiloko/the-great-mitch/actions)
 
-No payments are processed. Next saves an amount in USD cents. Submit pledge adds the contact details. Both stages send an organizer alert under the same reference.
+No payments are processed. Next saves an amount in USD cents. The next step saves contact details. Submit pledge saves a required message of up to 280 characters. All three steps send the organizer an email under the same reference. Messages are private.
 
 ## Edit from your phone
 
@@ -11,7 +11,7 @@ No payments are processed. Next saves an amount in USD cents. Submit pledge adds
 3. **Records** — In the Google project, open Project Settings → Script Properties. Each new pledge is stored under pledge.<id>. INBOX is the private recipient. Google limits how many properties appear in the settings panel. Use the owner-only editor for private data.
 4. **Keeping a code copy** — backend/Code.gs is a snapshot. Changes in GitHub do not update Google automatically. If you edit the snapshot on GitHub, copy it into the Apps Script editor before deploying. If you edit in Google, copy the source back to GitHub to track revisions. Never copy any property values.
 
-The public form uses Google Apps Script. The Worker folder is optional and documents the previous backend. Older records stay in the previous database. No ChatGPT session is needed for releases.
+The public form uses Google Apps Script. The Worker folder documents the previous two-step backend. It does not support messages. Older records stay in the previous database. No ChatGPT session is needed for releases.
 
 ## Run locally
 
@@ -36,11 +36,11 @@ git commit -m "Use my own pledge API"
 git push origin main
 ```
 
-For Cloudflare, substitute the Worker URL ending in /pledge. To roll back, use the same command with the previous endpoint from Git history, then commit and push. Local development always posts to the local server.
+For Cloudflare, first implement the message stage in the legacy Worker, then substitute its URL ending in /pledge. To roll back, use the same command with the previous endpoint from Git history, then commit and push. Local development always posts to the local server.
 
 ## Data and limits
 
-The Google version stores one private Script Property per pledge, keyed by pledge ID. Only project editors should have access. The public handler never returns the stored donor details. Check amountMail and detailsMail for send status. A sent status records a successful MailApp call. Use your inbox to verify receipt.
+The Google version stores one private Script Property per pledge, keyed by pledge ID. Only project editors should have access. The public handler never returns the stored donor details. Check amountMail, detailsMail and messageMail for send status. A sent status records a successful MailApp call. Use your inbox to verify receipt.
 
 Each deployment has its own records. Keep API endpoints in place until in-progress tests finish. The Google version is intended for small tests and is subject to [service quotas](https://developers.google.com/apps-script/guides/services/quotas). Add spam protection, access controls for administrative tools, a retention policy and monitored retries before production use.
 

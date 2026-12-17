@@ -34,9 +34,9 @@ p{line-height:1.5;color:#655f6e;margin:0 0 32px}
 
 label{display:block;font-weight:600;font-size:.94rem;margin:22px 0 9px}
 
-input,button{font:inherit;width:100%;height:56px;border:1px solid #d9d4de;border-radius:12px;padding:0 16px;background:white;color:inherit}
-input::placeholder{color:#918b99}
-input:focus,button:focus-visible{outline:3px solid #cdb8ff;border-color:#6234cc}
+input,textarea,button{font:inherit;width:100%;height:56px;border:1px solid #d9d4de;border-radius:12px;padding:0 16px;background:white;color:inherit}
+input::placeholder,textarea::placeholder{color:#918b99}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid #cdb8ff;border-color:#6234cc}
 
 button{font-weight:600;cursor:pointer}
 button:hover,button.selected{background:#eee7ff;border-color:#6234cc}
@@ -64,9 +64,18 @@ nav{margin-bottom:32px;gap:8px;font-size:.81rem}
 nav div{gap:5px}
 nav b{width:25px;height:25px}
 p{margin-bottom:22px}
-input,button{height:51px}
+input,textarea,button{height:51px}
 }
 
+textarea#note{height:100px;min-height:56px;resize:vertical;line-height:1.45;padding:13px 16px;display:block}
+#count{display:block;text-align:right;font-size:.83rem;color:#655f6e;margin-top:6px}
+nav{gap:7px;justify-content:space-between}
+nav div{gap:5px}
+@media(max-width:460px),(min-width:801px) and (max-width:1100px){
+  nav div{flex-direction:column;font-size:.8rem}
+  nav i{align-self:flex-start;margin-top:13px}
+  nav{gap:3px}
+}
 </style></head><body><main>
 <aside><div class="brand"><svg viewBox="0 0 40 36" aria-hidden="true"><path fill="#211b2d" d="M20 35Q-9 15 5 4Q13-2 20 7Q29-2 36 5Q48 17 20 35"/><path d="M11 15Q19 25 29 14" fill="none" stroke="#c4afff" stroke-width="3" stroke-linecap="round"/></svg>The Great Mitch</div>
 <div class="poster"><h1>Support <span>The Great Mitch</span></h1>
@@ -89,7 +98,7 @@ input,button{height:51px}
 <path fill="#ffdc55" d="M59 66L66 83L84 86L70 98L73 116L57 107L41 115L45 97L32 84L51 82ZM384 200L391 215L407 218L395 229L397 245L383 237L368 244L371 228L360 216L377 214Z"/>
 </svg></div></aside>
 <section><article>
-<nav aria-label="Progress"><div><b>1</b>Amount</div><i></i><div><b>2</b>Your details</div><i></i><div><b>3</b>Done</div></nav>
+<nav aria-label="Progress"><div><b>1</b>Amount</div><i></i><div><b>2</b>Details</div><i></i><div><b>3</b>Message</div><i></i><div><b>4</b>Done</div></nav>
 <form id="pledge">
   <h2>Your pledge</h2>
   <p>How much would you like to give?</p>
@@ -116,8 +125,18 @@ input,button{height:51px}
   <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
   <p class="note">This pledge isn’t anonymous. We’ll save your details and email them to the organizer so they can thank you.</p>
   <div class="error" role="alert"></div>
-  <button class="primary">Submit pledge</button>
+  <button class="primary">Next</button>
   <button type="button" class="back">Back to amount</button>
+</form>
+<form id="support" hidden>
+  <h2>A note of support</h2>
+  <p>What would you like to say to the foundation?</p>
+  <label for="note">Your message</label>
+  <textarea id="note" name="note" rows="3" maxlength="280" required aria-describedby="count privacy" placeholder="Write a few words of encouragement…"></textarea>
+  <span id="count">0 / 280</span>
+  <p class="note" id="privacy">We’ll send your message to the organizer with your pledge. It won’t appear on this site.</p>
+  <div class="error" role="alert"></div>
+  <button class="primary">Submit pledge</button>
 </form>
 <div id="thanks" hidden><div class="tick">✓</div><h2>Thank you!</h2><p id="receipt"></p><button class="primary">Make another pledge</button></div>
 <small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 10V17M12 6V8"/></svg>Test pledge only. No payment will be taken.</small>
@@ -128,20 +147,25 @@ const pledge = q('#pledge'), details = q('#details'), amount = q('#amount')
 const pages = location.hostname === 'joelsiloko.github.io'
 const api = pages ? "https://script.google.com/macros/s/AKfycbyOPen02q-tj60CINupU3DjOmD9503w8vNdUS4Foetsas7Wd9SBQCBotwTwVoWR5eOv/exec" : '/pledge'
 const route = path => pages ? location.pathname + (path==='/' ? '' : '#'+path) : path
+const support = q('#support'), note = q('#note')
+note.oninput = () => {
+  note.setCustomValidity(note.value.trim() ? '' : 'Please write a message of support.')
+  q('#count').textContent = note.value.length + ' / 280'
+}
 let intent, complete = false, busy = false
 
 function show() {
   const path = pages ? location.hash.slice(1) : location.pathname
-  const step = complete ? 2 : path==='/details' && intent?.saved ? 1 : 0
-  const url = route(['/','/details','/thanks'][step])
+  const step = complete ? 3 : intent?.donor ? 2 : path==='/details' && intent?.saved ? 1 : 0
+  const url = route(['/','/details','/message','/thanks'][step])
   if (location.pathname+location.hash !== url) history.replaceState(null,'',url)
-  const screens = [pledge,details,q('#thanks')]
+  const screens = [pledge,details,support,q('#thanks')]
   screens.forEach((el,i)=> el.hidden = i!==step)
   document.querySelectorAll('nav div').forEach((el,i)=>{
     el.classList.toggle('active',i<=step)
     el.firstChild.textContent = i<step ? '✓' : i+1
   })
-  document.title = ['Your pledge','Your details','Thank you'][step]+' | The Great Mitch'
+  document.title = ['Your pledge','Your details','Your message','Thank you'][step]+' | The Great Mitch'
   if (intent) q('article').scrollIntoView({block:'start'})
 }
 function go(path) {
@@ -170,7 +194,7 @@ async function save(form, payload) {
   error.textContent = ''
   busy = true
   button.textContent = 'Saving…'
-  document.querySelectorAll('input,button').forEach(el=>el.disabled=true)
+  document.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=true)
   try {
     const response = await fetch(api,{
       method:'POST',
@@ -183,7 +207,7 @@ async function save(form, payload) {
     error.textContent = 'We couldn’t confirm this step. Check your connection and try again.'
     return false
   } finally {
-    document.querySelectorAll('input,button').forEach(el=>el.disabled=false)
+    document.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=false)
     button.textContent = label
     busy = false
   }
@@ -216,8 +240,19 @@ details.onsubmit = async event => {
   }
   const donor = Object.fromEntries(new FormData(details))
   if (!await save(details,{stage:'details',id:intent.id,...donor})) return
+  intent.donor = donor
+  go('/message')
+}
+
+// Step 3 attaches the required note to the same pledge.
+support.onsubmit = async event => {
+  event.preventDefault()
+  if (busy || complete || !intent?.donor) return
+  note.oninput()
+  if (!note.reportValidity()) return
+  if (!await save(support,{stage:'message',id:intent.id,note:note.value.trim()})) return
   complete = true
-  q('#receipt').textContent = donor.first+', your test pledge of '+intent.label+' to The Great Mitch has been recorded.'
+  q('#receipt').textContent = intent.donor.first+', we received your message and your '+intent.label+' test pledge to The Great Mitch.'
   go('/thanks')
 }
 show()
