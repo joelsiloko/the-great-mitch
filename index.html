@@ -126,7 +126,7 @@ input,button{height:51px}
 const q = selector => document.querySelector(selector)
 const pledge = q('#pledge'), details = q('#details'), amount = q('#amount')
 const pages = location.hostname === 'joelsiloko.github.io'
-const api = pages ? 'https://the-great-mitch.makeitsell-8033.chatgpt.site/pledge' : '/pledge'
+const api = pages ? "https://script.google.com/macros/s/AKfycbyOPen02q-tj60CINupU3DjOmD9503w8vNdUS4Foetsas7Wd9SBQCBotwTwVoWR5eOv/exec" : '/pledge'
 const route = path => pages ? location.pathname + (path==='/' ? '' : '#'+path) : path
 let intent, complete = false, busy = false
 
@@ -173,7 +173,8 @@ async function save(form, payload) {
   document.querySelectorAll('input,button').forEach(el=>el.disabled=true)
   try {
     const response = await fetch(api,{
-      method:'POST',headers:{'Content-Type':'application/json'},
+      method:'POST',
+      headers:{'Content-Type':api.startsWith('https://script.google.com/') ? 'text/plain' : 'application/json'},
       body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)
     })
     if (!response.ok || !(await response.json()).saved) throw Error()
